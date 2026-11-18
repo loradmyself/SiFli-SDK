@@ -15,16 +15,19 @@
 
 extern void BSP_GPIO_Set(int pin, int val, int is_porta);
 
-#if defined(BSP_USING_BOARD_SF32LB57_LCD_N16R16_QSPI) && defined(BSP_LCDC_USING_QADSPI)
-/* Temporary bring-up: drive the panel RESET/STANDBY from SoC GPIOs instead of
-   the AW9523 expander. PA53/PA54 are free on the QSPI board. */
+#if defined(BSP_USING_BOARD_SF32LB57_LCD_N16R16_QSPI) && \
+    (defined(BSP_LCDC_USING_QADSPI) || defined(BSP_LCDC_USING_SPI_DCX_1DATA))
+/* Bring-up: drive the panel RESET/STANDBY from SoC GPIOs instead of
+   the AW9523 expander. PA53/PA54 are free on the QSPI board.
+   With SPI_DCX_1DATA (JD7601 EPD), PA53 is reused as the BUSY input. */
 #define LCD_RST_GPIO_PIN        (54)    /* PA54 -> panel RESET */
-#define LCD_STANDBY_GPIO_PIN    (53)    /* PA53 -> panel STANDBY */
+#define LCD_STANDBY_GPIO_PIN    (53)    /* PA53 -> panel STANDBY (QADSPI only) */
 #endif
 
 void BSP_LCD_Reset(uint8_t high1_low0)
 {
-#if defined(BSP_USING_BOARD_SF32LB57_LCD_N16R16_QSPI) && defined(BSP_LCDC_USING_QADSPI)
+#if defined(BSP_USING_BOARD_SF32LB57_LCD_N16R16_QSPI) && \
+    (defined(BSP_LCDC_USING_QADSPI) || defined(BSP_LCDC_USING_SPI_DCX_1DATA))
     BSP_GPIO_Set(LCD_RST_GPIO_PIN, high1_low0, 1);
 #else
     aw9523_ensure_init();
@@ -174,6 +177,35 @@ void BSP_LCD_PowerUp(void)
 #ifdef EPD_TPS_GOOD_PIN
     HAL_PIN_Set(PAD_PA00 + EPD_TPS_GOOD_PIN, GPIO_A0 + EPD_TPS_GOOD_PIN, PIN_NOPULL, 1);
 #endif
+
+#elif defined(BSP_LCDC_USING_SPI_DCX_1DATA)
+    /*
+     * JD7601 3.7" E6 480x720 color EPD on the n16r16_qspi board,
+     * reusing the QSPI ribbon pads as a single-wire SPI + DCX bus:
+     *   SDA  PA39 (LCDC1_MATRIX_SPI_DIO0)
+     *   DCX  PA38 (LCDC1_MATRIX_SPI_DIO1) -- DIO1 is the DCX line in 4-line mode
+     *   CLK  PA31 (LCDC1_SPI_CLK)
+     *   CS   PA29 (LCDC1_SPI_CS)
+     *   RST  PA54 (GPIO, see BSP_LCD_Reset)
+     *   BUSY PA53 (GPIO input, see epd037a02.c)
+     * The panel has no TE/backlight, so PA28 (TE) and PA45 (BL PWM) are unused.
+     */
+    /* NOTE: SF32LB57 has NO plain LCDC1_SPI_* fsel entries on PA29/31/38/39
+     * (HAL_PIN_Set would silently fail, Func2Idx/table lookup returns -1).
+     * The LCDC1 SPI signals must be routed through the pinmux matrix
+     * (LCDC1_MATRIX_SPI_*, fsel >= 16 works on any pad). In 4-line 1-data
+     * mode the hardware DCX output shares the DIO1 signal, so PA38 is DCX.
+     */
+    QSPI_PIN_Set(PAD_PA39, LCDC1_MATRIX_SPI_DIO0, PIN_NOPULL, 1);  /* SDA */
+    QSPI_PIN_Set(PAD_PA38, LCDC1_MATRIX_SPI_DIO1, PIN_NOPULL, 1);  /* DCX */
+    QSPI_PIN_Set(PAD_PA31, LCDC1_MATRIX_SPI_CLK,  PIN_NOPULL, 1);
+    HAL_PIN_SetDS(PAD_PA31, PIN_DS_12MA);
+    QSPI_PIN_Set(PAD_PA29, LCDC1_MATRIX_SPI_CS,   PIN_NOPULL, 1);
+
+    /* PA54 = RESET, PA53 = BUSY input. */
+    HAL_PIN_Set(PAD_PA00 + LCD_RST_GPIO_PIN, GPIO_A0 + LCD_RST_GPIO_PIN, PIN_NOPULL, 1);
+    HAL_PIN_Set(PAD_PA00 + 53, GPIO_A0 + 53, PIN_NOPULL, 1); /* PA53 -> BUSY */
+    BSP_GPIO_Set(LCD_RST_GPIO_PIN, 0, 1);
 
 #elif defined(BSP_LCDC_USING_QADSPI)
     /*

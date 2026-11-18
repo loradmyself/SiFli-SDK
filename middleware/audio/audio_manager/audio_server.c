@@ -1618,15 +1618,15 @@ static int audio_device_speaker_open(void *user_data, audio_device_input_callbac
     }
     if (need_rx_init)
     {
+#if PKG_USING_ANYKA
+        if (my->all_mic_channels == 4)
+        {
+            my->mixed_4_channel = audio_mem_malloc(4 * PDM_MOMO_FRAME_SIZE);
+            RT_ASSERT(my->mixed_4_channel);
+        }
+#endif
         if (my->is_need_3a)
         {
-#if PKG_USING_ANYKA
-            if (my->all_mic_channels == 4)
-            {
-                my->mixed_4_channel = audio_mem_malloc(4 * PDM_MOMO_FRAME_SIZE);
-                RT_ASSERT(my->mixed_4_channel);
-            }
-#endif
             audio_3a_input_t input = {0};
             input.samplerate = my->rx_samplerate;
             input.is_bt_voice = (uint8_t)(client->audio_type == AUDIO_TYPE_BT_VOICE);

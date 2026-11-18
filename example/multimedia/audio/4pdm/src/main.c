@@ -94,6 +94,10 @@ ALIGN(4) uint8_t data_raw[0x300000] L2_RET_BSS_SECT(data2);
 ALIGN(4) uint8_t anyka_output[0x100000] L2_RET_BSS_SECT(data2);
 L2_RET_BSS_SECT_END
 
+/* 双声道 raw 录音时，data_raw 一分为二，每个声道各占一半，分别存成一个 wav */
+#define DATA_RAW_HALF   (sizeof(data_raw) / 2)
+static uint32_t data_ch_len[2] = {0, 0};    /* 每个声道已写入的字节数，不含 wav 头 */
+
 #define AUDIO_PSRAM_HEAP_SIZE   (0x200000)
 L2_NON_RET_BSS_SECT_BEGIN(frambuf)
 L2_NON_RET_BSS_SECT(frambuf, ALIGN(4) static uint8_t audio_psram_heap[AUDIO_PSRAM_HEAP_SIZE]);
@@ -288,7 +292,28 @@ static int mic_callback(audio_server_callback_cmt_t cmd, void *callback_userdata
             {
                 RT_ASSERT(p->data_len == PDM_STREO_FRAME_SIZE);
                 LOG_I("raw pdm %d stereo data comming len=%d", p->reserved, p->data_len);
-                wav_save_data(data_raw, sizeof(data_raw), p->data, p->data_len, &data_raw_len);
+                /* 边收边解交织：偶样本写 ch0，奇样本写 ch1，close 时各存一个 wav */
+                int16_t *src    = (int16_t *)p->data;
+                int      frames = p->data_len / 4;
+                int16_t  tmp[PDM_MOMO_FRAME_SIZE / 2];
+
+                for (int c = 0; c < 2; c++)
+                {
+                    for (int i = 0; i < frames; i++)
+                    {
+                        tmp[i] = src[i * 2 + c];
+                    }
+                    uint32_t off = DATA_RAW_HALF * c + data_ch_len[c];
+                    if (off + frames * 2 <= DATA_RAW_HALF * (c + 1))
+                    {
+                        memcpy(data_raw + off, tmp, frames * 2);
+                        data_ch_len[c] += frames * 2;
+                    }
+                    else
+                    {
+                        LOG_W("ch%d buffer full, drop data", c);
+                    }
+                }
             }
             else
             {
@@ -330,6 +355,7 @@ static void pdm(uint8_t argc, char **argv)
         if (!strcmp(argv[4], "raw"))
         {
             is_raw = 1;
+            data_ch_len[0] = data_ch_len[1] = 0;
             wav_fill_header(data_raw, 0, total_channels);
         }
         else
@@ -397,6 +423,25 @@ static void pdm(uint8_t argc, char **argv)
 
         if (is_raw)
         {
+            if (total_channels == 2)
+            {
+                /* 双声道 raw：每颗 mic 各存一个 wav */
+                AUD_WAV_HDR_T hdr;
+                for (int c = 0; c < 2; c++)
+                {
+                    char name[32];
+                    rt_snprintf(name, sizeof(name), "/%s_%d.wav", pdm_interface, c + 1);
+
+                    wav_fill_header(&hdr, data_ch_len[c], 1);
+                    fd_dump = open(name, O_RDWR | O_CREAT | O_TRUNC | O_BINARY);
+                    RT_ASSERT(fd_dump >= 0);
+                    write(fd_dump, &hdr, sizeof(hdr));
+                    write_data_to_file(fd_dump, data_raw + DATA_RAW_HALF * c, data_ch_len[c]);
+                    close(fd_dump);
+                }
+                rt_kprintf("PDM closed, %d channel wav files saved\r\n", 2);
+                return;
+            }
             wav_fill_header(data_raw, data_raw_len, total_channels);
         }
         else
