@@ -467,9 +467,12 @@ static void pdm(uint8_t argc, char **argv)
 
     if (strcmp(argv[1], "play") == 0 && (pdm_status == 0))
     {
+        /* pdm play [文件]，不带参数时默认播放安凯算法输出 */
+        const char *file = (argc >= 3) ? argv[2] : ANYKA_OUTPUT_FILE;
+
         pdm_status = 2;
         audio_server_set_private_volume(AUDIO_TYPE_LOCAL_MUSIC, 15);
-        mp3ctrl_handle handle = mp3ctrl_open(AUDIO_TYPE_LOCAL_MUSIC, ANYKA_OUTPUT_FILE, mp3_callback_func, NULL);
+        mp3ctrl_handle handle = mp3ctrl_open(AUDIO_TYPE_LOCAL_MUSIC, file, mp3_callback_func, NULL);
         if (handle)
         {
             mp3ctrl_play(handle);
@@ -485,7 +488,7 @@ static void pdm(uint8_t argc, char **argv)
         }
         else
         {
-            rt_kprintf("no anyka out file\n");
+            rt_kprintf("play %s failed, check the file name\r\n", file);
         }
         pdm_status = 0;
         return;

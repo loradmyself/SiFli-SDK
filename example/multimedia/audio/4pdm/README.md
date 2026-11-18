@@ -93,8 +93,15 @@ please input the serial port num:5
 2. 结束录音：`pdm close`  
 录音数据在 `pdm close` 时才写入文件系统。
 
-3. 播放录音：`pdm play`  
-播放 `/anyka_output.wav`（需先完成过一次 anyka 模式录音）。
+3. 播放录音：`pdm play [文件]`  
+不带参数时默认播放 `/anyka_output.wav`（需先完成过一次 anyka 模式录音）；带参数时播放指定文件，例如：
+
+```text
+pdm play /pdm1_1.wav
+pdm play /pdm_dump.wav
+```
+
+播放使用 mp3ctrl 解码，支持 wav、mp3 等常见格式；文件需位于根目录且已存在。
 
 ## MIC 单体测试
 
@@ -144,6 +151,7 @@ pdm open pdm2 2 raw
 - 每个声道最多约 49 秒（`data_raw` 3MB 一分为二），超出后新数据被丢弃；
 - 数据在 `pdm close` 时才写盘，重新 `pdm open` 会覆盖同名文件，测试前先拷出；
 - raw 模式不做 AGC/NS，数据反映 mic 真实状态；
+- 可用 `pdm play /pdm1_1.wav` 直接试听单颗 mic 的录音；
 - 1 声道单文件路径的 wav 头里 `data` 长度比实际多 44 字节，解析时以实际文件长度为准；2 声道拆分出的 `pdmX_1/2.wav` 文件头是准确的。
 
 ## 异常诊断
