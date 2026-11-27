@@ -1,8 +1,8 @@
 menuconfig PKG_USING_SEGGER_RTT
     bool "Segger RTT package"
     default n
-    
-if PKG_USING_SEGGER_RTT    
+
+if PKG_USING_SEGGER_RTT
     config PKG_SEGGER_RTT_MAX_NUM_UP_BUFFERS
         int "Max num of up buffer"
         default 3
@@ -161,7 +161,7 @@ if PKG_USING_SYSTEMVIEW
 menu "SystemView buffer configuration"
 	config PKG_SEGGER_SYSVIEW_RTT_BUFFER_SIZE
 		int "RTT buffer size"
-		default 32768
+		default 16384
 		---help---
 			Number of bytes that SystemView uses for the buffer
 
