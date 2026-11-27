@@ -344,6 +344,9 @@ SECTIONS
     __nand_cfg_db_end__ = .;
 
     KEEP(*(.eh_frame*))
+    /* WXY: ezip 图片资源（ezip.exe -lvgl_version 9 生成），放主镜像保证单 bin */
+    *(.ROM3_IMG_EZIP*)
+    . = ALIGN(4);
     _etext = ABSOLUTE(.);
 #endif
   } > ROM

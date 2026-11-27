@@ -212,6 +212,8 @@ static int32_t evaluate(lv_draw_unit_t *draw_unit, lv_draw_task_t *t)
 #ifdef EPIC_SUPPORT_A8
     case LV_DRAW_TASK_TYPE_LABEL:
     {
+        /* WXY: EPIC 画 Montserrat A4/A8 字形遮罩错乱（上板实测），文字回落 SW */
+        return 0;
         const lv_draw_label_dsc_t *label_dsc = (const lv_draw_label_dsc_t *)t->draw_dsc;
         
         #if LV_USE_FREETYPE && LV_USE_VECTOR_GRAPHIC && LV_USE_THORVG
