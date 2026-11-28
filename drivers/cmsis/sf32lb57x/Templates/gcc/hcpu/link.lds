@@ -344,8 +344,12 @@ SECTIONS
     __nand_cfg_db_end__ = .;
 
     KEEP(*(.eh_frame*))
-    /* WXY: ezip 图片资源（ezip.exe -lvgl_version 9 生成），放主镜像保证单 bin */
+    /* WXY: 图片资源（ezip.exe -lvgl_version 9 生成），放主镜像保证单 bin
+     * - eZip 压缩图：*.ROM3_IMG_EZIP*
+     * - cfile 1 普通像素图（需 EPIC 旋转的，指南针指针那种）：*.ROM3_IMG_PIXEL*
+     */
     *(.ROM3_IMG_EZIP*)
+    *(.ROM3_IMG_PIXEL*)
     . = ALIGN(4);
     _etext = ABSOLUTE(.);
 #endif
