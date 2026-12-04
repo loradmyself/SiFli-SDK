@@ -29,6 +29,11 @@ void BSP_LCD_Reset(uint8_t high1_low0)
 #if defined(BSP_USING_BOARD_SF32LB57_LCD_N16R16_QSPI) && \
     (defined(BSP_LCDC_USING_QADSPI) || defined(BSP_LCDC_USING_SPI_DCX_1DATA))
     BSP_GPIO_Set(LCD_RST_GPIO_PIN, high1_low0, 1);
+#elif defined(BSP_LCDC_USING_DPI)
+    /* DPI ribbon: panel STBYB (FPC pin 35) is wired to IOEX_CTP_RST, i.e.
+       AW9523 P1_6, not the LCD_RST net (P1_7) used by the other ribbons. */
+    aw9523_ensure_init();
+    aw9523_set_pin(AW9523_PIN_LCD_STBYB, high1_low0);
 #else
     aw9523_ensure_init();
     aw9523_set_pin(AW9523_PIN_LCD_RST, high1_low0);
@@ -243,9 +248,10 @@ void BSP_LCD_PowerUp(void)
 
     HAL_RCC_HCPU_ClockSelect(RCC_CLK_MOD_LCDC, RCC_CLK_LCDC_SYSCLK);
 
-    /* Release the panel reset. On most boards it is driven by the AW9523
-       (P1_7) and drv_lcd never calls BSP_LCD_Reset() on its own, so without
-       this the panel stays in reset and never answers the ID read. */
+    /* Release the panel reset. It is driven by the AW9523 (P1_6 for the DPI
+       ribbon, P1_7 for the others) and drv_lcd never calls BSP_LCD_Reset() on
+       its own, so without this the panel stays in reset and never answers the
+       ID read. */
     BSP_LCD_Reset(1);
 }
 

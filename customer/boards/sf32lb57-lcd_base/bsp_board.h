@@ -28,7 +28,8 @@
 #define AW9523_PIN_WF_PWRKEY    0x14    /* P1_4 */
 #define AW9523_PIN_WF_PWREN     0x15    /* P1_5 */
 #define AW9523_PIN_CTP_RST      0x16    /* P1_6 */
-#define AW9523_PIN_LCD_RST      0x17    /* P1_7 */
+#define AW9523_PIN_LCD_RST      0x17    /* P1_7, LCD_RST net (FPC pin 40) */
+#define AW9523_PIN_LCD_STBYB    0x16    /* P1_6, IOEX_CTP_RST net (FPC pin 35): panel STBYB on the DPI ribbon */
 #ifdef __cplusplus
 extern "C" {
 #endif

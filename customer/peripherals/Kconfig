@@ -231,6 +231,10 @@ config LCD_USING_HTM_H070A20
     bool
     default n
 
+config LCD_USING_LX0507017R
+    bool
+    default n
+
 config LCD_USING_JD9365DA
     bool
     default n
