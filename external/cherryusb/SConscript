@@ -205,7 +205,10 @@ if GetDepend(['PKG_CHERRYUSB_DEVICE']):
 if GetDepend(['PKG_CHERRYUSB_HOST']):
     src += Glob('core/usbh_core.c')
     src += Glob('class/hub/usbh_hub.c')
-    src += Glob('osal/usb_osal_rtthread.c')
+    # osal 在 device 分支已加入；device+host 同时启用时重复 Glob
+    # 会导致链接期 multiple definition（WXY 补丁，见 docs/patches）
+    if not (GetDepend(['PKG_CHERRYUSB_DEVICE']) and GetDepend('BSP_USING_RTTHREAD')):
+        src += Glob('osal/usb_osal_rtthread.c')
 
     if GetDepend(['PKG_CHERRYUSB_HOST_EHCI_BL']):
         src += Glob('port/ehci/usb_hc_ehci.c')
@@ -269,8 +272,11 @@ if GetDepend(['PKG_CHERRYUSB_HOST']):
         src += Glob('port/musb/usb_glue_bk.c')
     if GetDepend(['PKG_CHERRYUSB_HOST_MUSB_SIFLI']):
         src += Glob('port/musb/usb_hc_musb.c')
-        src += Glob('port/musb/usb_dma_musb.c')
-        src += Glob('port/musb/usb_glue_sifli.c')
+        # usb_dma_musb.c / usb_glue_sifli.c 在 device 分支已加入；
+        # device+host 同开时重复 Glob 导致链接期 multiple definition（WXY 补丁）
+        if not (GetDepend(['PKG_CHERRYUSB_DEVICE_MUSB_SIFLI']) and GetDepend('BSP_USING_RTTHREAD')):
+            src += Glob('port/musb/usb_dma_musb.c')
+            src += Glob('port/musb/usb_glue_sifli.c')
         if GetDepend(['PKG_CHERRYUSB_HOST_MUSB_SIFLI_DMA']):
             CPPDEFINES += ['CONFIG_USB_MUSB_DMA']
     if GetDepend(['PKG_CHERRYUSB_HOST_MUSB_CUSTOM']):
