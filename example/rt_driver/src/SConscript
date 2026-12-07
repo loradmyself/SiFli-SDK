@@ -3,7 +3,7 @@ Import('rtconfig')
 from building import *
 
 cwd = GetCurrentDir()
-src = ['main.c']
+src = ['main.c', 'epd_test_images.c']
 
 CPPPATH = [cwd, str(Dir('#'))]
 

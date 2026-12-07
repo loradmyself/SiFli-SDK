@@ -30,5 +30,13 @@ DoBuilding(TARGET, objs)
 # Add flash table
 AddFTAB(SIFLI_SDK,rtconfig.CHIP)
 
+# Pack the EPD binary wave table into the wave_table partition so that the
+# generated download scripts also program it. Replace the bin file with the
+# panel-specific waveform exported by the SFW waveform tool when available.
+wave_bin = os.path.join(SIFLI_SDK, 'customer', 'peripherals', 'display',
+                        'B082A05_EPD', 'waveform', 'epd_waveform.bin')
+if os.path.isfile(wave_bin):
+    AddCustomImg("wave_table", bin=[wave_bin])
+
 # Generate download .bat script
 GenDownloadScript(env)

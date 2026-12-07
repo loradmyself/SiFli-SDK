@@ -8,6 +8,15 @@
 #include "epd_waveform.h"
 
 #include "string.h"
+#include <stdlib.h>
+
+#ifdef EPD_WAVEFORM_USE_BIN
+    #include "mem_map.h"
+    #include "epd_waveform_bin_reader.h"
+    #ifndef CUSTOM_EPD_WAVE_TABLE_START_ADDR
+        #error "CUSTOM_EPD_WAVE_TABLE_START_ADDR is not defined!!!"
+    #endif
+#endif
 
 #define PART_DISP_TIMES       10        // After PART_DISP_TIMES-1 partial refreshes, perform a full refresh once
 static int reflesh_times = 0;
@@ -111,13 +120,62 @@ static const WaveTableEntry partial_wave_table =
 
 static const uint8_t *p_current_wave_from = NULL;
 
+#ifdef EPD_WAVEFORM_USE_BIN
+/* 0: binary wave table ready; other: init error code, fall back to static table. */
+static uint8_t epd_waveform_bin_inited_ret = 1;
+/* Runtime switch: 0 = use bin wave table (default), 1 = force static table (MSH: staticwave). */
+static int force_static_wave = 0;
+#endif
+
 void epd_wave_table(void)
 {
+#ifdef EPD_WAVEFORM_USE_BIN
+    epd_waveform_bin_inited_ret = waveform_bin_reader_init(CUSTOM_EPD_WAVE_TABLE_SIZE);
 
+    if (epd_waveform_bin_inited_ret != 0)
+    {
+        rt_kprintf("Failed to initialize custom EPD wave table reader! err=%d\n", epd_waveform_bin_inited_ret);
+        rt_kprintf("EPD falls back to the static wave table.\n");
+    }
+    else
+    {
+        rt_kprintf("EPD wave table BIN init OK, size=%d\n", CUSTOM_EPD_WAVE_TABLE_SIZE);
+    }
+#endif
 }
 
 uint32_t epd_wave_table_get_frames(int temperature, EpdDrawMode mode)
 {
+#ifdef EPD_WAVEFORM_USE_BIN
+    if (epd_waveform_bin_inited_ret == 0 && force_static_wave == 0)
+    {
+        WAVE_TABLE_MODE_T wave_table_mode;
+
+        wave_table_mode = (EPD_DRAW_MODE_PARTIAL == mode)
+                          ? WAVE_MODE_PARTIAL
+                          : WAVE_MODE_FULL;
+
+        reflesh_times++;
+        uint32_t frames = waveform_bin_reader_get_frames(temperature, wave_table_mode);
+        if (frames == 0 && wave_table_mode != WAVE_MODE_GC16)
+        {
+            /* bin 中该模式无波形表：自动回退到 mode0（GC16 全刷，已验证），
+             * 避免访问到 bin 中不存在的模式拿到 0 帧导致 LCDC 超时。 */
+            rt_kprintf("No wave table for mode %d, fallback to mode %d (GC16 full)\n",
+                       wave_table_mode, WAVE_MODE_GC16);
+            wave_table_mode = WAVE_MODE_GC16;
+            frames = waveform_bin_reader_get_frames(temperature, wave_table_mode);
+        }
+        if (frames > 0)
+            return frames;
+
+        /* mode0 也缺失（异常 bin），回退静态表。
+         * 0 帧刷新会让 LCDC 等不到传输完成中断而超时崩溃。 */
+        rt_kprintf("No wave table for mode %d either, fallback to static wave table\n",
+                   wave_table_mode);
+    }
+#endif
+
     const WaveTableEntry *wave_table = NULL;
 
     if (1) //(reflesh_times % PART_DISP_TIMES == 0) //Full refresh always for testing
@@ -151,6 +209,20 @@ void epd_wave_table_fill_lut(uint32_t *p_argb8888_lut, uint32_t frame_num)
         return;
     }
 
+#ifdef EPD_WAVEFORM_USE_BIN
+    if (epd_waveform_bin_inited_ret == 0 && force_static_wave == 0)
+    {
+        waveform_bin_reader_fill_lut(p_argb8888_lut, frame_num);
+        // BIN fill_lut puts values at bit[4:3] (for EPIC), the B082A05 TCON
+        // reads the 2-bit code from bit[1:0]. Shift and set alpha to match
+        // the static-table format below.
+        for (i = 0; i < 256; i++)
+            p_argb8888_lut[i] = (p_argb8888_lut[i] >> 3) | 0xFF000000;
+
+        return;
+    }
+#endif
+
     if (NULL == p_current_wave_from)
     {
         for (i = 0; i < 256; i++)
@@ -165,3 +237,25 @@ void epd_wave_table_fill_lut(uint32_t *p_argb8888_lut, uint32_t frame_num)
     for (i = 0; i < 256; i++)
         p_argb8888_lut[i] = 0xFF000000 | p_frame_wave[i];
 }
+
+#ifdef EPD_WAVEFORM_USE_BIN
+/* finsh 命令: staticwave <0|1>
+ *   0=使用 bin 波形（默认）, 1=强制使用静态波形表
+ */
+static int cmd_staticwave(int argc, char **argv)
+{
+    if (argc < 2)
+    {
+        rt_kprintf("Usage: staticwave <0|1>\n");
+        rt_kprintf("  0=use bin waveform (default)\n");
+        rt_kprintf("  1=force static waveform table\n");
+        rt_kprintf("  current: %s\n", force_static_wave ? "static" : "bin");
+        return 0;
+    }
+
+    force_static_wave = atoi(argv[1]) ? 1 : 0;
+    rt_kprintf("StaticWave: %s\n", force_static_wave ? "force static waveform" : "use bin waveform");
+    return 0;
+}
+MSH_CMD_EXPORT(cmd_staticwave, force use static waveform table);
+#endif /* EPD_WAVEFORM_USE_BIN */

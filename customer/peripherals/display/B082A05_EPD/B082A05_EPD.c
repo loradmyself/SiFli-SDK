@@ -100,6 +100,11 @@ static void LCD_Init(LCDC_HandleTypeDef *hlcdc)
      * Each refresh does a full power-up/power-down cycle per panel spec. */
     tps_exit_sleep();
     tps_enter_sleep();
+
+    /* Initialize the waveform table (binary wave table from the wave_table
+     * partition when EPD_WAVEFORM_USE_BIN is defined, static table otherwise).
+     * Must be called before the first refresh; see epd_e0470a03.c. */
+    epd_wave_table();
 }
 
 
@@ -302,9 +307,10 @@ static uint32_t force_frames = 0;       //0: use the frame count of the wave tab
  * - PTM issues the LCDC START command itself (PTM_STM to COMMAND) when
  *   HAL_LCDC_EPD_StartHook enables Core0, so the first CKV edge of the frame
  *   cannot be missed by CPU latency.
- * - WAIT_PA25 samples the CKV pad input; PA25 keeps its LCDC1_TCON_GDCLK mux,
- *   so TCON keeps driving CKV as before.
- * - PA27 is re-muxed from LCDC1_TCON_GDSP to PTM1_CH0 while PTM takes over.
+ * - WAIT_PA27 samples the CKV pad input (board net EPD_CKV); PA27 keeps its
+ *   LCDC1_TCON_GDCLK mux, so TCON keeps driving CKV as before.
+ * - PA25 (board net EPD_SPV) is re-muxed from LCDC1_TCON_GDSP to PTM1_CH0
+ *   while PTM takes over.
  * Program (runs once per frame, ends with EVT0):
  *   X = LCD_IF_COMMAND_START, store -> LCDC COMMAND   (start the frame)
  *   wait CKV low; wait CKV high + SPV_PHASE_NS  -> SPV active edge
@@ -382,11 +388,11 @@ static int prepare_spv_ptm(LCDC_HandleTypeDef *lcdc)
     const uint32_t program[] = {
         PTM_SET(PTM_X, PTM_ZERO, OP_OR, LCD_IF_COMMAND_START),
         PTM_STM(PTM_X, (uint32_t)&lcdc->Instance->COMMAND),
-        PTM_WAIT(WAIT_PA25, 0, 0),
-        PTM_WAIT(WAIT_PA25, 1, spv_delay_cycles),
+        PTM_WAIT(WAIT_PA27, 0, 0),
+        PTM_WAIT(WAIT_PA27, 1, spv_delay_cycles),
         PTM_SET(PTM_OC, PTM_ZERO, OP_OR, SPV_PTM_CH),
-        PTM_WAIT(WAIT_PA25, 0, 0),
-        PTM_WAIT(WAIT_PA25, 1, spv_delay_cycles),
+        PTM_WAIT(WAIT_PA27, 0, 0),
+        PTM_WAIT(WAIT_PA27, 1, spv_delay_cycles),
         PTM_SET(PTM_OS, PTM_ZERO, OP_OR, SPV_PTM_CH),
     };
     RT_ASSERT(sizeof(program) / sizeof(program[0]) == SPV_PTM_END + 1u);
@@ -396,8 +402,8 @@ static int prepare_spv_ptm(LCDC_HandleTypeDef *lcdc)
         if (code[i] != program[i]) goto fail;
     hwp_ptm1->DOSR = SPV_PTM_CH;   /* SPV idle level before arming */
     hwp_ptm1->DOESR = SPV_PTM_CH;
-    if (HAL_PIN_Set(PAD_PA27, PTM1_CH0, PIN_NOPULL, 1) != 0) goto fail;
-    HAL_PIN_SetMode(PAD_PA27, 1, PIN_DIGITAL_IO_NORMAL);
+    if (HAL_PIN_Set(PAD_PA25, PTM1_CH0, PIN_NOPULL, 1) != 0) goto fail;
+    HAL_PIN_SetMode(PAD_PA25, 1, PIN_DIGITAL_IO_NORMAL);
     return RT_EOK;
 fail:
     spv_last_isr = hwp_ptm1->ISR;

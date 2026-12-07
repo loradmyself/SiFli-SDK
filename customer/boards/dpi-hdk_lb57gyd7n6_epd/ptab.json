@@ -60,8 +60,8 @@
             },
             {
                 "offset": "0x00CE8000",
-                "max_size": "0x00020000",
-                "name": "wave_table", 
+                "max_size": "0x00100000",
+                "name": "wave_table",
                 "tags": [
                     "CUSTOM_EPD_WAVE_TABLE"
                 ]

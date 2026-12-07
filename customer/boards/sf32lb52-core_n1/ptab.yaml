@@ -1,0 +1,32 @@
+# ptab v3 - Partition Table
+# Board: sf32lb52-core_n1
+# Chip: SF32LB520U36
+
+version: 3
+chip: SF32LB520U36
+partitions:
+  - name: hcpu_flash_code
+    type: app
+    subtype: factory
+    region: mpi1
+    offset: 0x00020000
+    size: 0x0007D000
+    core: HCPU
+  - name: fs_region
+    type: data
+    subtype: filesystem
+    region: mpi1
+    offset: 0x0009D000
+    size: 0x0005B000
+  - name: dfu
+    type: data
+    subtype: flashdb_kv
+    region: mpi1
+    offset: 0x000F8000
+    size: 0x00004000
+  - name: ble
+    type: data
+    subtype: flashdb_kv
+    region: mpi1
+    offset: 0x000FC000
+    size: 0x00004000

@@ -14,6 +14,85 @@
 #endif
 #include "mem_section.h"
 
+#if defined(LCD_USING_EPD_B082A05)
+/* Full-screen 1216x684 4bpp gray test images for EPD waveform verification. */
+#include "epd_test_images.h"
+
+/*
+    Expand a 4bpp gray image (0=black, 15=white, two pixels per byte, MSB = left
+    pixel) into the framebuffer in the LCD pixel format.
+*/
+static void draw_gray4_image(uint8_t *buf, uint32_t width, uint32_t height,
+                             uint16_t cf, const uint8_t *img)
+{
+    uint32_t i, j;
+
+    if (RTGRAPHIC_PIXEL_FORMAT_RGB888 == cf)
+    {
+        for (i = 0; i < height; i++)
+        {
+            const uint8_t *p_line = img + (width / 2) * i;
+            for (j = 0; j < width; j += 2)
+            {
+                uint8_t g0 = (p_line[j / 2] >> 4) & 0x0F;
+                uint8_t g1 = p_line[j / 2] & 0x0F;
+                uint8_t c0 = g0 * 17;
+                uint8_t c1 = g1 * 17;
+                *buf++ = c0; *(buf++) = c0; *(buf++) = c0; /* B */
+                *buf++ = c1; *(buf++) = c1; *(buf++) = c1; /* B */
+            }
+        }
+    }
+    else if (RTGRAPHIC_PIXEL_FORMAT_RGB565 == cf)
+    {
+        for (i = 0; i < height; i++)
+        {
+            const uint8_t *p_line = img + (width / 2) * i;
+            for (j = 0; j < width; j += 2)
+            {
+                uint8_t g0 = (p_line[j / 2] >> 4) & 0x0F;
+                uint8_t g1 = p_line[j / 2] & 0x0F;
+                uint8_t c0 = g0 * 17;
+                uint8_t c1 = g1 * 17;
+                uint16_t r565_0 = (uint16_t)(((c0 >> 3) << 11) | ((c0 >> 2) << 5) | (c0 >> 3));
+                uint16_t r565_1 = (uint16_t)(((c1 >> 3) << 11) | ((c1 >> 2) << 5) | (c1 >> 3));
+                *buf++ = (uint8_t)(r565_0 & 0xFF);
+                *buf++ = (uint8_t)(r565_0 >> 8);
+                *buf++ = (uint8_t)(r565_1 & 0xFF);
+                *buf++ = (uint8_t)(r565_1 >> 8);
+            }
+        }
+    }
+    else
+    {
+        RT_ASSERT(0);
+    }
+}
+#endif /* LCD_USING_EPD_B082A05 */
+
+#if defined(LCD_USING_EPD_B082A05) && defined(BSP_USING_KEY1)
+/* KEY1 (PA34, active high): press to show next EPD test image. */
+static struct rt_semaphore key1_sema;
+
+static void key1_irq_cb(void *args)
+{
+    rt_sem_release(&key1_sema);
+}
+
+static void key1_init(void)
+{
+    /* PA34 func -> GPIO_A34, board.conf: BSP_KEY1_PIN=34, active high */
+    HAL_PIN_Set(PAD_PA34, GPIO_A34, PIN_NOPULL, 1);
+    HAL_PIN_SetMode(PAD_PA34, 1, PIN_DIGITAL_IO_NORMAL);
+
+    rt_sem_init(&key1_sema, "key1", 0, RT_IPC_FLAG_FIFO);
+    rt_pin_mode(BSP_KEY1_PIN, PIN_MODE_INPUT);
+    rt_pin_attach_irq(BSP_KEY1_PIN, PIN_IRQ_MODE_RISING, key1_irq_cb, RT_NULL);
+    rt_pin_irq_enable(BSP_KEY1_PIN, PIN_IRQ_ENABLE);
+    rt_kprintf("KEY1 (PA%d) ready for EPD image switch\n", BSP_KEY1_PIN);
+}
+#endif /* LCD_USING_EPD_B082A05 && BSP_USING_KEY1 */
+
 /*
     GOHI RGB 50PIN panel (U8) pin46 STBYBIN, active high:
     pull PA43 high to exit panel standby before LCD init.
@@ -369,6 +448,77 @@ static void lcd_refresh_task(void *parameter)
 
     rt_sem_init(&lcd_sema, "lcdsem", 0, RT_IPC_FLAG_FIFO);
 
+#if defined(LCD_USING_EPD_B082A05) && defined(BSP_USING_KEY1)
+    /*
+        EPD waveform verification mode:
+        refresh a blank white frame at startup, then each KEY1 press
+        shows the next image (first image is always "SIFLI").
+    */
+    key1_init();
+
+    /*
+        One-time panel state reset: the vendor GC16 waveform does NOT drive
+        white->white pixels (drive code 0 for the whole waveform), so any
+        residue whose framebuffer old-data says "white" can never be cleared.
+        Forcing a full-black refresh (white->black is driven) followed by a
+        full-white refresh (black->white is driven) re-aligns the real panel
+        state with the driver's old-data, after which the waveform behaves
+        normally. Remove this block once the panel is clean if unwanted.
+    */
+    fill_color(p_framebuffer, FB_WIDTH, FB_HEIGHT, FB_COLOR_FORMAT, 0x000000); // all black
+    mpu_dcache_clean((uint32_t *)p_framebuffer, sizeof(framebuffer1));
+    uint16_t fb_cf = FB_COLOR_FORMAT;
+    rt_device_control(lcd_device, RTGRAPHIC_CTRL_SET_BUF_FORMAT, &fb_cf);
+    rt_graphix_ops(lcd_device)->set_window(0, 0, FB_WIDTH - 1, FB_HEIGHT - 1);
+    rt_device_set_tx_complete(lcd_device, lcd_flush_done);
+    rt_graphix_ops(lcd_device)->draw_rect_async((const char *)p_framebuffer, 0, 0, FB_WIDTH - 1, FB_HEIGHT - 1);
+    rt_sem_take(&lcd_sema, RT_WAITING_FOREVER);
+    rt_kprintf("EPD all-black reset frame shown\n");
+
+    fill_color(p_framebuffer, FB_WIDTH, FB_HEIGHT, FB_COLOR_FORMAT, 0xFFFFFF); // all white
+    mpu_dcache_clean((uint32_t *)p_framebuffer, sizeof(framebuffer1));
+    rt_graphix_ops(lcd_device)->set_window(0, 0, FB_WIDTH - 1, FB_HEIGHT - 1);
+    rt_device_set_tx_complete(lcd_device, lcd_flush_done);
+    rt_graphix_ops(lcd_device)->draw_rect_async((const char *)p_framebuffer, 0, 0, FB_WIDTH - 1, FB_HEIGHT - 1);
+    rt_sem_take(&lcd_sema, RT_WAITING_FOREVER);
+    rt_kprintf("EPD all-white reset frame shown\n");
+
+    fill_color(p_framebuffer, FB_WIDTH, FB_HEIGHT, FB_COLOR_FORMAT, 0xFFFFFF); // blank
+    mpu_dcache_clean((uint32_t *)p_framebuffer, sizeof(framebuffer1));
+    rt_device_control(lcd_device, RTGRAPHIC_CTRL_SET_BUF_FORMAT, &fb_cf);
+    rt_graphix_ops(lcd_device)->set_window(0, 0, FB_WIDTH - 1, FB_HEIGHT - 1);
+    rt_device_set_tx_complete(lcd_device, lcd_flush_done);
+    rt_graphix_ops(lcd_device)->draw_rect_async((const char *)p_framebuffer, 0, 0, FB_WIDTH - 1, FB_HEIGHT - 1);
+    rt_sem_take(&lcd_sema, RT_WAITING_FOREVER);
+    rt_kprintf("EPD blank frame shown, press KEY1 to switch image\n");
+
+    loop = 0; /* 0 = SIFLI, 1 = SIFLI EPD */
+    while (1)
+    {
+        if (0 == loop) draw_gray4_image(p_framebuffer, FB_WIDTH, FB_HEIGHT, FB_COLOR_FORMAT, g_image_sifli);     //"SIFLI"
+        if (1 == loop) draw_gray4_image(p_framebuffer, FB_WIDTH, FB_HEIGHT, FB_COLOR_FORMAT, g_image_sifli_epd); //"SIFLI EPD"
+
+        mpu_dcache_clean((uint32_t *)p_framebuffer, sizeof(framebuffer1));
+        fb_cf = FB_COLOR_FORMAT;
+        rt_device_control(lcd_device, RTGRAPHIC_CTRL_SET_BUF_FORMAT, &fb_cf);
+        rt_graphix_ops(lcd_device)->set_window(0, 0, FB_WIDTH - 1, FB_HEIGHT - 1);
+        rt_device_set_tx_complete(lcd_device, lcd_flush_done);
+        rt_graphix_ops(lcd_device)->draw_rect_async((const char *)p_framebuffer, 0, 0, FB_WIDTH - 1, FB_HEIGHT - 1);
+        rt_sem_take(&lcd_sema, RT_WAITING_FOREVER);
+
+        rt_kprintf("EPD image %d shown, press KEY1 for next\n", loop);
+        loop ^= 1;
+
+        /* Wait for KEY1 press, with simple debounce: swallow extra IRQs while pressed. */
+        rt_sem_take(&key1_sema, RT_WAITING_FOREVER);
+        rt_thread_mdelay(30);
+        while (1 == rt_pin_read(BSP_KEY1_PIN))
+            rt_thread_mdelay(10);
+        rt_thread_mdelay(30);
+        /* drain any IRQs raised during the press */
+        while (RT_EOK == rt_sem_take(&key1_sema, 0));
+    }
+#else
     while (1)
     {
         uint16_t framebuffer_color_format = FB_COLOR_FORMAT;
@@ -377,6 +527,12 @@ rt_kprintf("FB_COLOR_FORMAT=%d, pixel_size=%d\n", framebuffer_color_format, get_
 
         /*Fill framebuffer*/
         rt_kprintf("Fill framebuffer addr=0x%x, w=%d, h=%d, size=%d(Bytes)\n", p_framebuffer, FB_WIDTH, FB_HEIGHT, FB_TOTAL_BYTES);
+#if defined(LCD_USING_EPD_B082A05)
+        /* EPD waveform verification: alternate two centered bold test images. */
+        if (0 == loop) draw_gray4_image(p_framebuffer, FB_WIDTH, FB_HEIGHT, framebuffer_color_format, g_image_sifli);     //"SIFLI"
+        if (1 == loop) draw_gray4_image(p_framebuffer, FB_WIDTH, FB_HEIGHT, framebuffer_color_format, g_image_sifli_epd); //"SIFLI EPD"
+        loop = (1 == loop) ? 0 : (loop + 1);
+#else
         if (0 == loop) fill_color_bar((uint8_t *)p_framebuffer, FB_WIDTH, FB_HEIGHT, framebuffer_color_format);  //Fill 8 gradient color bar
         if (1 == loop) fill_ver_gradient_color((uint8_t *)p_framebuffer, FB_WIDTH, FB_HEIGHT, framebuffer_color_format);  //Fill vertical grey color bar
         if (2 == loop) fill_color((uint8_t *)p_framebuffer, FB_WIDTH, FB_HEIGHT, framebuffer_color_format, 0xFF0000); //Fill RED color
@@ -385,6 +541,7 @@ rt_kprintf("FB_COLOR_FORMAT=%d, pixel_size=%d\n", framebuffer_color_format, get_
         if (5 == loop) fill_color((uint8_t *)p_framebuffer, FB_WIDTH, FB_HEIGHT, framebuffer_color_format, 0xFFFFFF); //Fill WHITE color
         if (6 == loop) fill_color((uint8_t *)p_framebuffer, FB_WIDTH, FB_HEIGHT, framebuffer_color_format, 0x000000); //Fill BLACK color
         loop = (6 == loop) ? 0 : (loop + 1);
+#endif
 
         mpu_dcache_clean((uint32_t *)p_framebuffer, sizeof(framebuffer1));
 
@@ -416,6 +573,8 @@ rt_kprintf("FB_COLOR_FORMAT=%d, pixel_size=%d\n", framebuffer_color_format, get_
             p_framebuffer = (uint8_t *)&framebuffer1[0];
 #endif /* BSP_USING_RAMLESS_LCD */
     }
+
+#endif /* LCD_USING_EPD_B082A05 && BSP_USING_KEY1 */
 
 }
 #endif

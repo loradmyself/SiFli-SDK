@@ -431,7 +431,18 @@ if BSP_USING_BUILTIN_LCD
             bool "8.2inch EPD B082A05 16bit"
             select LCD_USING_EPD_B082A05
             select BSP_LCDC_USING_DIRECT_EPD
-        
+
+        if LCD_USING_EPD_16BIT_B082A05
+            config EPD_WAVEFORM_USE_BIN
+                bool "Use binary waveform table"
+                default n
+                help
+                    Use pre-compiled binary waveform table (epd_waveform.bin) instead of
+                    source code waveform. This requires the binary file to be flashed to
+                    the wave_table partition. When the binary table is missing or the
+                    reader init fails, the driver falls back to the static table.
+        endif
+
 
 
         config LCD_USING_EPD_8BIT_E0470A03
@@ -603,7 +614,7 @@ if BSP_USING_BUILTIN_LCD
         default 390 if LCD_USING_TFT_CO5300
         default 1032 if LCD_USING_EPD_8BIT_OPM060DA
         default 1216 if LCD_USING_EPD_16BIT_E0470A01
-        default 1920 if LCD_USING_EPD_16BIT_B082A05
+        default 1216 if LCD_USING_EPD_16BIT_B082A05
         default 780 if LCD_USING_TFT_CO5300_DUAL
         default 410 if AM196Q410502LK_196_410x502
         default 368 if AM178Q368448LK_178_368x448
@@ -672,7 +683,7 @@ if BSP_USING_BUILTIN_LCD
         default 128 if LCD_USING_GC9107_128x128_SPI
         default 758 if LCD_USING_EPD_8BIT_OPM060DA
         default 684 if LCD_USING_EPD_16BIT_E0470A01
-        default 1440 if LCD_USING_EPD_16BIT_B082A05
+        default 684 if LCD_USING_EPD_16BIT_B082A05
         default 320 if LCD_USING_YX40018ACT
         default 480 if LCD_USING_24BIT_RGB_ZJY430
         default 272 if LCD_USING_ST7265_480_272
