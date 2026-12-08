@@ -158,7 +158,7 @@ void HAL_PreInit(void)
     HAL_RCC_HCPU_ClockSelect(RCC_CLK_MOD_SYS, RCC_SYSCLK_DLL1);
 #endif /* USE_ATE_MODE */
 
-#if defined(BSP_USING_USBD) || defined(BSP_USING_USBH)
+#if defined(BSP_USING_USBD) || defined(BSP_USING_USBH) || defined(PKG_CHERRYUSB_DEVICE) || defined(PKG_CHERRYUSB_HOST)
     HAL_RCC_HCPU_EnableDLL2(240000000);
     // Make sure USB clock is 60M = 120M/2
     hwp_hpsys_rcc->USBCR = 4;                       // Divider is 2
