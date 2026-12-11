@@ -564,6 +564,13 @@ static int app_cahe_memheap_init(void)
 
 #if IMAGE_CACHE_IN_PSRAM_SIZE > 0
     rt_memheap_init(&app_image_psram_memheap, "app_image_psram_memheap", (void *)app_image_psram_cache, IMAGE_CACHE_IN_PSRAM_SIZE);
+#ifdef WXY_PSRAM_AS_SYS_HEAP
+    /* WXY: rt_malloc() 在系统堆分配失败后会遍历 linked_to_sys_mem 的 memheap。
+       蓝牙/lwIP/audio 把 SRAM 系统堆压到只剩几 KB，UI 线程 16KB 栈建不起来；
+       把这个 PSRAM 池挂进系统堆链，让 rt_thread_create() 等大块分配有兜底。
+       对应补丁见 docs/patches/sifli-lvgl9-psram-sys-heap.patch。 */
+    rt_memheap_add_to_sys(&app_image_psram_memheap);
+#endif
 #endif
 
 #if IMAGE_CACHE_IN_SRAM_SIZE > 0
