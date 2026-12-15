@@ -1,0 +1,17 @@
+19:18:23:218  [0] GetUsbserialPortName:0xe
+19:18:23:480  [0] GetUsbserialPortName:0xe
+19:19:55:167  [0] 点击通道3下载/停止按钮
+19:19:55:171  [0] 下载列表配置文件ImgBurnList.txt不存在 3
+19:20:11:332  [0] 生成下载文件列表
+19:20:11:354  [0] 生成下载文件列表成功
+19:20:11:455  [0] GetUsbserialPortName:0xe
+19:20:12:815  [0] 点击通道3下载/停止按钮
+19:20:12:828  [3] 任务线程启动 0x1
+19:20:12:837  [3] no factory data sel
+19:20:12:841  [3] DownLoadUart task start
+19:20:12:850  [3] PipRuncmd process start
+19:20:12:854  [3] cmd: ImgDownUart.exe --func 0 --port COM59 --baund 6000000 --loadram 1 --postact 0 --device SF32LB57X_NOR --file "F:\SiFli\SDK\SiFli-SDK\main\tools\Impeller\temp\ImgBurnList_3.txt" --verify --log "F:\SiFli\SDK\SiFli-SDK\main\tools\Impeller\log\channel\2026_12_09\Chan3_0x1(2026_12_09_19_20_12).txt"
+19:20:21:048  [3] PipRuncmd process over (-1 vs 0) FAIL
+19:20:21:050  [3] PipRuncmd process over FAIL
+19:20:21:051  [3] DownLoadSWDUser task over FAIL
+19:20:21:051  [3] 任务线程结束：FAIL 8 秒

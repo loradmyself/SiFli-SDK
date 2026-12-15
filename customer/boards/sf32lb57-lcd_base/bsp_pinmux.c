@@ -96,6 +96,12 @@ void BSP_PIN_Init(void)
     HAL_PIN_Set(PAD_PA23, I2C1_SDA, PIN_PULLUP, 1);
     HAL_PIN_Set(PAD_PA22, I2C1_SCL, PIN_PULLUP, 1);
 
+#if defined(BSP_USING_USBD) || defined(BSP_USING_USBH) || defined(PKG_CHERRYUSB_DEVICE) || defined(PKG_CHERRYUSB_HOST)
+    /* USB DP/DM share GPIO pads, must be set to analog so the USB PHY is connected */
+    HAL_PIN_Set_Analog(PAD_PA35, 1); // USB_DP
+    HAL_PIN_Set_Analog(PAD_PA36, 1); // USB_DM
+#endif
+
 #endif  /* SOC_BF0_HCPU */
 
 

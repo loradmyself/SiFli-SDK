@@ -1,0 +1,72 @@
+19:20:13:472    workpath: F:\SiFli\SDK\SiFli-SDK\main\tools\Impeller, toolpath: F:\SiFli\SDK\SiFli-SDK\main\tools\Impeller
+19:20:13:476    cur version 4.0, driver_external/internal_20260828
+19:20:13:480    uart COM59 open success 
+19:20:13:517    RAM_PATCH: F:\SiFli\SDK\SiFli-SDK\main\tools\Impeller\file\ram_patch_57X.bin
+19:20:13:521    SIG_PUB: F:\SiFli\SDK\SiFli-SDK\main\tools\Impeller\file\sig_pub.der
+19:20:13:532    channel DownLoadUart start 
+19:20:13:537    uart COM59 open success 
+19:20:13:542    EnterDebugMode success: curbaund (1000000)
+19:20:13:545    WriteMemSingle success: 0xf000edf0 0xa05f0003
+19:20:13:548    ReadMemSingle success: 0xf000ee08 0x00000000
+19:20:13:551    WriteMemSingle success: 0xf000ee08 0x00010000
+19:20:13:553    WriteMemSingle success: 0xf000edfc 0x01000001
+19:20:15:084    WriteMemSingle success: 0xf000ed0c 0x05fa0004
+19:20:15:087    ReadMemSingle success: 0xf000edf0 0x02030003
+19:20:15:090    ReadMemSingle success: 0xf000edf0 0x00030003
+19:20:15:094    WriteMemSingle success: 0xf000edfc 0xa05f0003
+19:20:15:096    WriteMemSingle success: 0xf000edfc 0x01000000
+19:20:15:101    [R] PC: 0x00000274  MSP: 0x20001000
+19:20:15:102    DownLoadFileRam start
+19:20:15:104    use driver: F:\SiFli\SDK\SiFli-SDK\main\tools\Impeller\file\ram_patch_57X.bin
+19:20:16:465    DownLoadFileRam over: PASS
+19:20:16:469    [R] PC: 0x00000274  MSP: 0x20001000
+19:20:16:476    [R] PC: 0x2005944c  MSP: 0x20043cc0
+19:20:16:478    [R] BMR: 0x00000001
+19:20:17:482    R: fid:00000000 mtype:00000000 did:00000000
+fid:00000000 mtype:00000000 did:00000000
+fid:00000085 mtype:00000020 did:00000018
+Serial:c2,Chip:5,Package:0,Rev:1  Reason:08000000
+
+ \ | /
+- SiFli Corporation
+ / | \     build on Sep  7 2026, 2.5.0 build 5c3f36a8
+ 2020 - 2022 Copyright by SiFli team
+HAL_EFUSE_Read pid: ret 8, pid 15
+curent ver 20260907, otpbase 0x14000000
+board_init_psram fail: no chip type 0xe7e113eb
+msh >
+19:20:18:483    R: 
+19:20:18:700    burn_speed 6000000 1000
+19:20:19:699    R: burn_speed 6000000 1000
+OK
+
+19:20:19:807    downloadfile: F:\SiFli\SDK\SiFli-SDK\main\example\get-started\hello_world\rtt\project\build_dpi-hdk_lb57eybbn6_n16_dpi_hcpu\bootloader\bootloader.bin  addr: 0x14010000  len: 41044 Byte
+19:20:19:808    burn_erase_write 0x14010000 0xa054
+19:20:19:816    R: burn_erase_write 0x14010000 0xa054
+addr:0x14010000 base:0x14000000 size:0x1000000 sector:0x1000 page:0x0 id:0x182085
+RX_WAIT:0 0
+
+19:20:19:902    percent:9 
+19:20:19:977    R: [0] run thread 0 addr:0x14010000 len:0xa054
+OK
+
+19:20:19:979    burn_verify 0x14010000 0xa054 0xc461bb45
+19:20:19:985    R: msh >burn_verify 0x14010000 0xa054 0xc461bb45
+addr:0x14010000 base:0x14000000 size:0x1000000 sector:0x1000 page:0x0 id:0x182085
+V: 0xc461bb45 vs 0xd9afe293, TIMR:0xff DCR:0x800000
+Fail
+msh >
+19:20:19:987    burn_verify 0x14010000 0xa054 0xc461bb45
+19:20:19:993    R: burn_verify 0x14010000 0xa054 0xc461bb45
+addr:0x14010000 base:0x14000000 size:0x1000000 sector:0x1000 page:0x0 id:0x182085
+V: 0xc461bb45 vs 0xd9afe293, TIMR:0xff DCR:0x800000
+Fail
+msh >
+19:20:19:997    download_image_simple_thread fail 
+19:20:19:999    burn_speed 1000000 1000
+19:20:21:000    R: burn_speed 1000000 1000
+OK
+
+19:20:21:021    DownLoadUart fail 
+19:20:21:022    DownLoadUart() fail
+19:20:21:024    FINAL_FAIL ffffffff 500bf

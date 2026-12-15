@@ -1,0 +1,13 @@
+[FILEINFO]
+FILE0=F:\SiFli\SDK\SiFli-SDK\main\example\get-started\hello_world\rtt\project\build_dpi-hdk_lb57eybbn6_n16_dpi_hcpu\bootloader\bootloader.bin
+ADDR0=0x14010000
+FILE1=F:\SiFli\SDK\SiFli-SDK\main\example\get-started\hello_world\rtt\project\build_dpi-hdk_lb57eybbn6_n16_dpi_hcpu\main.bin
+ADDR1=0x14020000
+FILE2=F:\SiFli\SDK\SiFli-SDK\main\example\get-started\hello_world\rtt\project\build_dpi-hdk_lb57eybbn6_n16_dpi_hcpu\ftab\ftab.bin
+ADDR2=0x14000000
+NUM=3
+
+[UART_PRESET]
+RAM_PATCH=F:\SiFli\SDK\SiFli-SDK\main\tools\Impeller\file\ram_patch_57X.bin
+SIG_PUB=F:\SiFli\SDK\SiFli-SDK\main\tools\Impeller\file\sig_pub.der
+
