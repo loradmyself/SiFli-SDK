@@ -16,18 +16,16 @@
 extern void BSP_GPIO_Set(int pin, int val, int is_porta);
 
 #if defined(BSP_USING_BOARD_SF32LB57_LCD_N16R16_QSPI) && \
-    (defined(BSP_LCDC_USING_QADSPI) || defined(BSP_LCDC_USING_SPI_DCX_1DATA))
-/* Bring-up: drive the panel RESET/STANDBY from SoC GPIOs instead of
-   the AW9523 expander. PA53/PA54 are free on the QSPI board.
-   With SPI_DCX_1DATA (JD7601 EPD), PA53 is reused as the BUSY input. */
-#define LCD_RST_GPIO_PIN        (54)    /* PA54 -> panel RESET */
-#define LCD_STANDBY_GPIO_PIN    (53)    /* PA53 -> panel STANDBY (QADSPI only) */
+    defined(BSP_LCDC_USING_SPI_DCX_1DATA)
+#define LCD_RST_GPIO_PIN        (54)    /* JD7601 EPD */
+#elif defined(BSP_USING_BOARD_SF32LB57_LCD_N16R16_QSPI) && defined(BSP_LCDC_USING_QADSPI)
+#define LCD_STANDBY_GPIO_PIN    (53)
 #endif
 
 void BSP_LCD_Reset(uint8_t high1_low0)
 {
 #if defined(BSP_USING_BOARD_SF32LB57_LCD_N16R16_QSPI) && \
-    (defined(BSP_LCDC_USING_QADSPI) || defined(BSP_LCDC_USING_SPI_DCX_1DATA))
+    defined(BSP_LCDC_USING_SPI_DCX_1DATA)
     BSP_GPIO_Set(LCD_RST_GPIO_PIN, high1_low0, 1);
 #elif defined(BSP_LCDC_USING_DPI)
     /* DPI ribbon: panel STBYB (FPC pin 35) is wired to IOEX_CTP_RST, i.e.
@@ -213,35 +211,22 @@ void BSP_LCD_PowerUp(void)
     BSP_GPIO_Set(LCD_RST_GPIO_PIN, 0, 1);
 
 #elif defined(BSP_LCDC_USING_QADSPI)
-    /*
-     * QSPI routing of the sf32lb57-lcd devkit with the 57 QSPI ribbon.
-     *
-     * DIO0..DIO2 use the pads shared with the DPI connector, while DIO3, CLK,
-     * CS and TE are routed on the pads of the dedicated 57 QSPI ribbon:
-     *   DIO0 PA39   DIO1 PA38   DIO2 PA37   DIO3 PA30
-     *   CLK  PA31 (12mA)       CS   PA29   TE   PA28
-     * By default the panel reset is not a SoC pad, it is driven by the AW9523
-     * (P1_7). The n16r16_qspi board has a temporary GPIO path (PA54 = RESET,
-     * PA53 = STANDBY) that replaces it, see BSP_LCD_Reset().
-     */
+    /* 1224-01：58 排线的 LCD_RST 经 FPC 40 脚接 AW9523 P1_7。 */
     QSPI_PIN_Set(PAD_PA39, LCDC1_MATRIX_SPI_DIO0, PIN_NOPULL, 1);
     QSPI_PIN_Set(PAD_PA38, LCDC1_MATRIX_SPI_DIO1, PIN_NOPULL, 1);
     QSPI_PIN_Set(PAD_PA37, LCDC1_MATRIX_SPI_DIO2, PIN_NOPULL, 1);
-    QSPI_PIN_Set(PAD_PA30, LCDC1_MATRIX_SPI_DIO3, PIN_NOPULL, 1);
-    QSPI_PIN_Set(PAD_PA31, LCDC1_MATRIX_SPI_CLK,  PIN_NOPULL, 1);
-    HAL_PIN_SetDS(PAD_PA31, PIN_DS_12MA);
-    HAL_PIN_Set(PAD_PA29, LCDC1_MATRIX_SPI_CS,    PIN_NOPULL, 1);
-    HAL_PIN_Set(PAD_PA28, LCDC1_MATRIX_SPI_TE,    PIN_NOPULL, 1);
+    QSPI_PIN_Set(PAD_PA32, LCDC1_MATRIX_SPI_DIO3, PIN_NOPULL, 1);
+    QSPI_PIN_Set(PAD_PA33, LCDC1_MATRIX_SPI_CLK,  PIN_NOPULL, 1);
+    HAL_PIN_SetDS(PAD_PA33, PIN_DS_12MA);
+    HAL_PIN_Set(PAD_PA31, LCDC1_MATRIX_SPI_CS,    PIN_NOPULL, 1);
+    HAL_PIN_Set(PAD_PA30, LCDC1_MATRIX_SPI_TE,    PIN_NOPULL, 1);
 
     HAL_PIN_Set(PAD_PA45, GPTIM2_CH2, PIN_NOPULL, 1);   // LCDC1_BL_PWM_CTRL, LCD backlight PWM (pwmt2 CH2)
 
 #if defined(BSP_USING_BOARD_SF32LB57_LCD_N16R16_QSPI)
-    /* Temporary GPIO reset path: set STANDBY high and hold RESET low before
-       the BSP_LCD_Reset(1) at the end of this function releases it. */
     HAL_PIN_Set(PAD_PA00 + LCD_STANDBY_GPIO_PIN, GPIO_A0 + LCD_STANDBY_GPIO_PIN, PIN_NOPULL, 1);
-    HAL_PIN_Set(PAD_PA00 + LCD_RST_GPIO_PIN, GPIO_A0 + LCD_RST_GPIO_PIN, PIN_NOPULL, 1);
     BSP_GPIO_Set(LCD_STANDBY_GPIO_PIN, 1, 1);
-    BSP_GPIO_Set(LCD_RST_GPIO_PIN, 0, 1);
+    BSP_LCD_Reset(0);
 #endif
 
 #endif /* BSP_LCDC_USING_QADSPI */

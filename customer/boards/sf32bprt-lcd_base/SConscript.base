@@ -1,0 +1,16 @@
+from building import *
+
+cwd = GetCurrentDir()
+base = '../sf32lb57-lcd_base'
+src = [os.path.join(base, name) for name in ('bsp_init.c', 'bsp_power.c')]
+src.append('bsp_pinmux.c')
+if GetDepend('BSP_LCDC_USING_QADSPI'):
+    src.append('bsp_lcd_tp.c')
+else:
+    src.append(os.path.join(base, 'bsp_lcd_tp.c'))
+
+path = [os.path.join(cwd, base),
+        os.path.join(cwd, '../include'),
+        os.path.join(cwd, '../../peripherals/ioexpander/aw9523')]
+group = DefineGroup('Drivers', src, depend=[], CPPPATH=path)
+Return('group')

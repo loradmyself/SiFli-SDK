@@ -1,0 +1,7 @@
+from building import *
+
+group = []
+if GetDepend('BSP_USING_BOARD_SF32BPRTYB3N6'):
+    group = SConscript('../sf32bprt-lcd_base/SConscript.base')
+
+Return('group')

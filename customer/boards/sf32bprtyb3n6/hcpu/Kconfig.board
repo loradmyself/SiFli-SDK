@@ -1,0 +1,8 @@
+config BSP_USING_BOARD_SF32BPRTYB3N6
+    bool
+    select SOC_SF32LB57X
+    select SOC_SF32BPRTYB3N6
+    select BF0_HCPU
+    default y
+
+rsource "../Kconfig.board"

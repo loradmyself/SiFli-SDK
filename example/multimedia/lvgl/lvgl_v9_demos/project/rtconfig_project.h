@@ -1,6 +1,11 @@
 #ifndef RTCONFIG_PROJECT_H__
 #define RTCONFIG_PROJECT_H__
 
+#if defined(BSP_USING_BOARD_SF32LB58_LCD_A128R32N1_QSPI) && defined(LCD_USING_CO5300) && !defined(LCD_MAX_CLK_FREQ)
+    /* Keep the CO5300 RGB565 interface below 50 MHz with a 240 MHz HCLK. */
+    #define LCD_MAX_CLK_FREQ 48000000
+#endif
+
 #if defined(_MSC_VER)
     #define RT_HEAP_SIZE   (680000)
 

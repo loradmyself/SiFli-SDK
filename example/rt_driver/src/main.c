@@ -93,12 +93,14 @@ static void key1_init(void)
 }
 #endif /* LCD_USING_EPD_B082A05 && BSP_USING_KEY1 */
 
-/*
-    GOHI RGB 50PIN panel (U8) pin46 STBYBIN, active high:
-    pull PA43 high to exit panel standby before LCD init.
-*/
-#define BSP_LCD_STBYB_PORT      hwp_gpio1
-#define BSP_LCD_STBYB_PIN       43                  /* PA43, pin id starting from 0 */
+/* The BPRT QSPI adapter uses PA53 for standby, driven by BSP_LCD_PowerUp(). */
+#if !defined(BSP_USING_BOARD_SF32BPRTYB3N6) || !defined(BSP_LCDC_USING_QADSPI)
+    /*
+        GOHI RGB 50PIN panel (U8) pin46 STBYBIN, active high:
+        pull PA43 high to exit panel standby before LCD init.
+    */
+    #define BSP_LCD_STBYB_PORT hwp_gpio1
+    #define BSP_LCD_STBYB_PIN 43 /* PA43, pin id starting from 0 */
 
 static void lcd_stbyb_init(void)
 {
@@ -115,7 +117,7 @@ static void lcd_stbyb_init(void)
     HAL_GPIO_WritePin(BSP_LCD_STBYB_PORT, BSP_LCD_STBYB_PIN, GPIO_PIN_SET); // STBYB high
     rt_kprintf("PA43 (LCD STBYB) set high\n");
 }
-
+#endif
 
 #ifdef BSP_USING_TOUCHD
 static struct rt_semaphore tp_sema;
@@ -585,8 +587,11 @@ int main(void)
 
     rt_thread_t tid;
 
-    /* Panel standby release (STBYB) must be ready before LCD task opens the LCD */
+#if !defined(BSP_USING_BOARD_SF32BPRTYB3N6) || !defined(BSP_LCDC_USING_QADSPI)
+    /* Panel standby release (STBYB) must be ready before LCD task opens the LCD
+     */
     lcd_stbyb_init();
+#endif
 
 #ifdef BSP_USING_LCD
     /*
